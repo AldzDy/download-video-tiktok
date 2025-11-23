@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Downloader</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* ==================== A. VARIABEL & RESET (Tema Petir/Neon) ==================== */
+        :root {
+            --primary-color: #3f5efb; /* Biru Neon (Konsisten dengan index.html) */
+            --secondary-color: #1f1f1f; /* Background elemen lebih gelap */
+            --background-color: #121212; /* Background halaman sangat gelap */
+            --text-color: #FFFFFF;
+            --border-radius-main: 12px; /* Konsisten dengan index.html */
+            --border-radius-small: 6px; 
+            --navbar-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-color);
+            overflow-x: hidden; 
+            overflow-y: auto; 
+            width: 100vw;
+            padding-bottom: calc(var(--navbar-height) + 20px); 
+            padding-top: 30px; 
+            position: relative;
+        }
+        
+        /* Canvas Particle Background */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+
+        /* Kontainer Utama */
+        .container {
+            background-color: var(--secondary-color);
+            padding: 25px;
+            border-radius: var(--border-radius-main);
+            box-shadow: 
+                0 0 15px rgba(63, 94, 251, 0.4),
+                0 10px 30px rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(63, 94, 251, 0.3);
+            width: 90%;
+            max-width: 450px; 
+            margin-top: 0;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 1.8em;
+            text-shadow: 0 0 10px var(--primary-color), 0 0 15px rgba(63, 94, 251, 0.5);
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block; 
+            margin-top: 20px; 
+            font-weight: 500;
+            color: var(--text-color);
+            opacity: 0.9;
+        }
+        
+        input[type="text"] { 
+            width: 100%; 
+            padding: 12px; 
+            margin-top: 8px; 
+            margin-bottom: 20px; 
+            border: 1px solid var(--primary-color); 
+            border-radius: var(--border-radius-small); 
+            box-sizing: border-box; 
+            background-color: #0d0d0d; 
+            color: var(--text-color);
+            font-size: 16px;
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #7a9aff;
+            box-shadow: 0 0 10px rgba(63, 94, 251, 0.8);
+        }
+
+        button { 
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(45deg, #3f5efb, #00c6ff); 
+            color: var(--text-color);
+            border: none;
+            border-radius: var(--border-radius-small);
+            font-size: 18px; 
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.3s ease;
+            box-shadow: 0 0 10px rgba(63, 94, 251, 0.5);
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        button:hover { 
+            background: linear-gradient(45deg, #7a9aff, #3fc6ff);
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--primary-color), 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Status Message Styling */
+        #status-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: var(--border-radius-small);
+            min-height: 50px;
+            white-space: pre-wrap;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background-color: #0d0d0d;
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background-color 0.3s;
+        }
+
+        .status-message .icon {
+            font-size: 1.5em;
+        }
+
+        .status-message.processing { color: #ffeb3b; }
+        .status-message.success { color: #4CAF50; }
+        .status-message.error { color: #F44336; }
+        .status-message.hidden { display: none !important; }
+
+        /* ==================== D. GLOBAL TOAST NOTIFICATION STYLING ==================== */
+        #toast-notification {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translate(-50%, -100%); 
+            padding: 12px 20px;
+            background-color: #3f5efb; 
+            color: #fff;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 255, 255, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.5s ease;
+            text-align: center;
+            max-width: 90%;
+            font-weight: 600;
+        }
+
+        #toast-notification.show {
+            transform: translate(-50%, 0); 
+            opacity: 1;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Canvas untuk Efek Partikel -->
+    <canvas id="particles-canvas"></canvas>
+    
+    <!-- Global Toast Notification -->
+    <div id="toast-notification"></div>
+
+    <div class="container">
+        <h1>TIKTOK DOWNLOADER NO WATERMARK</h1>
+        
+        <label for="videoUrlInput">Masukkan Link Video TikTok:</label>
+        <input type="text" id="videoUrlInput" placeholder="Contoh: https://vt.tiktok.com/..." required>
+        
+        <button id="downloadButton">
+            <i class="fas fa-arrow-alt-circle-down"></i> MULAI UNDUH
+        </button>
+        
+        <div id="status-message" class="status-message hidden">
+            <i class="icon fas fa-info-circle"></i> <span>Status menunggu input...</span>
+        </div>
+    </div>
+
+    <script>
+        const videoUrlInput = document.getElementById('videoUrlInput');
+        const downloadButton = document.getElementById('downloadButton');
+        const statusMessage = document.getElementById('status-message');
+
+        // ==================== PARTICLE/CANVAS BACKGROUND (KONSISTEN) ====================
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const numParticles = 50; 
+        const particleColor = 'rgba(63, 94, 251, 0.7)'; 
+
+        function setCanvasSize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x > canvas.width || this.x < 0) this.speedX *= -1;
+                if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+            }
+            draw() {
+                ctx.fillStyle = particleColor;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            setCanvasSize();
+            particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function handleParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                for (let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 100) {
+                        ctx.strokeStyle = `rgba(63, 94, 251, ${1 - (distance / 100)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            handleParticles();
+            requestAnimationFrame(animateCanvas);
+        }
+
+        window.addEventListener('resize', initParticles);
+        
+        // ==================== TOAST NOTIFICATION FUNCTION (KONSISTEN) ====================
+        const toast = document.getElementById('toast-notification');
+        function showToast(message, isPersistent = false) {
+            toast.innerHTML = message;
+            toast.classList.add('show');
+
+            if (!isPersistent) {
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 4000); 
+            }
+        }
+
+
+        // --- Fungsi Pembantu Status ---
+        function updateStatus(message, type) {
+            statusMessage.classList.remove('hidden', 'processing', 'success', 'error', 'info');
+            
+            const iconElement = statusMessage.querySelector('.icon');
+            const textElement = statusMessage.querySelector('span');
+
+            statusMessage.classList.add(type);
+            textElement.textContent = message;
+
+            if (type === 'processing') {
+                iconElement.className = 'icon fas fa-circle-notch fa-spin';
+                downloadButton.disabled = true;
+                downloadButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> MEMPROSES...';
+            } else if (type === 'success') {
+                iconElement.className = 'icon fas fa-check-circle';
+                downloadButton.disabled = false;
+                downloadButton.innerHTML = '<i class="fas fa-arrow-alt-circle-down"></i> MULAI UNDUH';
+            } else if (type === 'error') {
+                iconElement.className = 'icon fas fa-times-circle';
+                downloadButton.disabled = false;
+                downloadButton.innerHTML = '<i class="fas fa-arrow-alt-circle-down"></i> MULAI UNDUH';
+            } else { // info
+                iconElement.className = 'icon fas fa-info-circle';
+                downloadButton.disabled = false;
+                downloadButton.innerHTML = '<i class="fas fa-arrow-alt-circle-down"></i> MULAI UNDUH';
+            }
+        }
+        
+        // ==================== API INTEGRATION (REAL CALL - NON-SIMULASI) ====================
+        const API_KEY = '2901b0fd1dmsh0bf68b48c982fafp180cebjsnd7a8ebe5d4ca';
+        const API_HOST = 'https://tiktok-downloader-download-tiktok-videos-without-watermark.p.rapidapi.com';
+        
+        async function fetchDownloadUrl(videoUrl) {
+            if (!videoUrl) {
+                updateStatus('❌ ERROR: Masukkan URL video TikTok.', 'error');
+                return null;
+            }
+
+            updateStatus('⚡ MEMPROSES: Mengirim permintaan...', 'processing');
+
+            // Hapus semua whitespace dan encoding URL
+            const url = `https://${API_HOST}/?url=${encodeURIComponent(videoUrl)}`;
+            
+            try {
+                // PANGGILAN API SEBENARNYA (NON-SIMULASI)
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'X-RapidAPI-Key': API_KEY, // Kunci API yang Anda berikan
+                        'X-RapidAPI-Host': API_HOST // Host API yang Anda berikan
+                    }
+                });
+
+                // Cek status HTTP sebelum mencoba parse JSON
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('API Response Error:', response.status, errorText);
+                    updateStatus(`❌ GAGAL: Error HTTP ${response.status}. Mungkin masalah di server API atau kuota Anda habis.`, 'error');
+                    return null;
+                }
+                
+                const data = await response.json();
+
+                if (data.status === 'success' && data.data && data.data.no_watermark_video) {
+                    const downloadLink = data.data.no_watermark_video;
+                    updateStatus('✅ DITEMUKAN: URL video berhasil didapatkan tanpa watermark!', 'success');
+                    return downloadLink;
+                } else {
+                    // Tangani jika response.ok, tapi API mengembalikan status error dalam JSON
+                    const errorMessage = data.message || (data.data && data.data.message) || 'Server RapidAPI menolak link atau terjadi kesalahan internal.';
+                    updateStatus(`❌ GAGAL: ${errorMessage}`, 'error');
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error saat fetch download URL:', error);
+                // Pesan khusus untuk menjelaskan potensi masalah CORS/jaringan
+                updateStatus(`❌ GAGAL TOTAL: Error Jaringan atau Koneksi API. (Ini mungkin terjadi di lingkungan iFrame/Preview. Coba di lingkungan host yang sebenarnya!)`, 'error');
+                return null;
+            }
+        }
+
+        function initiateDownload(downloadUrl) {
+            // 1. Buat elemen <a> dinamis
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            
+            // 2. Set atribut download (browser modern mungkin mengabaikannya untuk link eksternal)
+            link.setAttribute('download', 'video_glx_neptunus.mp4'); 
+
+            // 3. Simulasikan klik
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            updateStatus('✅ SUKSES! Unduhan dimulai. Cek notifikasi browser Anda.', 'success');
+        }
+
+        // --- Event Listener ---
+        downloadButton.addEventListener('click', async () => {
+            const videoUrl = videoUrlInput.value.trim();
+            
+            // Hapus status sebelumnya
+            statusMessage.classList.add('hidden');
+            statusMessage.textContent = '';
+
+            const finalUrl = await fetchDownloadUrl(videoUrl);
+
+            if (finalUrl) {
+                // Tunda sedikit agar status 'Memproses' sempat terlihat
+                setTimeout(() => {
+                    initiateDownload(finalUrl);
+                }, 500); 
+            }
+        });
+
+        
+        // ==================== INISIALISASI ====================
+        window.onload = function() {
+            // Inisialisasi Partikel
+            initParticles();
+            animateCanvas();
+            
+            // Inisialisasi Status
+            updateStatus('Masukkan link untuk memulai.', 'info');
+        }
+    </script>
+</body>
+</html>
